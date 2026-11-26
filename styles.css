@@ -386,3 +386,41 @@ body.locked .tabbar,body.locked .fab,body.locked #menu{display:none}
 .docFiles{padding-top:0}
 @media (min-width:900px){.docGrid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}}
 .segment a{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+
+/* ---- Bought / gifted categories stand out ---- */
+.dot.on-registry{background:var(--coral)}.dot.gifted{background:var(--green)}
+.pill.on-registry{background:var(--coral-soft);color:#7a3417}.pill.gifted{background:var(--green);color:#fff}
+.catStatus.on-registry{color:#7a3417}
+.catTile.done{background:var(--green);box-shadow:0 0 0 2px var(--green),0 6px 16px rgba(19,71,26,.22);color:#fff}
+.catTile.done .catImg{position:relative;background:#eef4e8}
+.catTile.done .catName{color:#fff}
+.catTile.done .catMeta{color:#d5e4cc;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.catTile.done .catStatus{margin:4px 12px 0;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.16);color:#fff}
+.doneMark{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font:800 14px var(--round);box-shadow:0 0 0 2px #fff}
+
+/* ---- Registry ---- */
+.reg{position:absolute;top:46px;left:6px;width:34px;height:34px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.9);font-size:15px;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.12);filter:grayscale(1);opacity:.75}
+.reg.on{background:var(--coral-soft);filter:none;opacity:1;box-shadow:0 0 0 2px var(--coral)}
+.pick.gift{background:var(--coral-soft);font-size:13px;padding:2px 6px}
+.qbtn.wide.gift.on{background:var(--coral-soft);border-color:var(--coral);color:#7a3417}
+.segBadge.regCount{background:var(--coral-soft);color:#7a3417}
+.decide.gift{background:#fdf5ef;box-shadow:0 0 0 1px #f0cdb9}
+.tile.gift{background:#fdf5ef;box-shadow:0 0 0 1px #f0cdb9;text-decoration:none}
+.tile.gift strong{color:#9a4a26}
+a.tile.gift{grid-column:1/-1}
+.giftNote{color:#9a4a26;font-size:13px}
+.regRow{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px var(--line);margin-bottom:8px;overflow:hidden}
+.regRow.received{background:#fdf5ef;box-shadow:0 0 0 1px #f0cdb9}
+.regTap{display:flex;gap:12px;align-items:center;width:100%;padding:12px 12px 8px;border:0;background:none;text-align:left;color:var(--text)}
+.regTap .thumb{width:54px;height:54px;object-fit:contain;mix-blend-mode:multiply;flex:none;background:var(--sage-faint);border-radius:10px;display:grid;place-items:center}
+.regTap .info{flex:1;min-width:0}
+.regTap strong{display:block;font-size:15px;line-height:1.25}
+.regTap small{display:block;color:var(--sub);font-size:13px}
+.regRow.received small{color:#9a4a26;font-weight:600}
+.regRow.bought small{color:var(--green-2);font-weight:600}
+.regActions{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px 78px}
+.regActions .primary,.regActions .ghost{min-height:38px;padding:0 14px;font-size:14px}
+.regActions .action{min-height:38px}
+.regRow.received .regActions,.regRow.bought .regActions{padding-top:0}
+@media (max-width:420px){.regActions{padding-left:12px}}
+.regTiles{grid-template-columns:1fr 1fr!important}.regTiles .tile small+strong+small{margin-top:1px;font-weight:600}

@@ -121,8 +121,14 @@ const drop = o => o && o.dropFrom > o.price ? o.dropFrom - o.price : 0;
 const priceOf = p => p.data.status === 'bought' && p.data.paid > 0 ? p.data.paid : (lowest(p)?.price || 0);
 const categories = () => [...new Set(products().map(p => p.data.category).filter(Boolean))].sort();
 const inCat = c => products().filter(p => p.data.category === c);
-const catStatus = c => { const ps = inCat(c); return ps.some(p => p.data.status === 'bought') ? 'Bought' : ps.some(p => p.data.status === 'chosen') ? 'Decided' : ps.some(p => p.data.fav) ? 'Shortlisted' : 'Researching' };
-const pill = st => '<span class="pill ' + st.toLowerCase() + '">' + st + '</span>';
+// Registry gifts ('received') are worth something but never count toward our budget.
+const counts = p => p.data.status === 'chosen' || p.data.status === 'bought';
+const onRegistry = p => !!p.data.registry;
+const catStatus = c => { const ps = inCat(c); return ps.some(p => p.data.status === 'bought') ? 'Bought' : ps.some(p => p.data.status === 'received') ? 'Gifted' : ps.some(p => p.data.status === 'chosen') ? 'Decided' : ps.some(onRegistry) ? 'On registry' : ps.some(p => p.data.fav) ? 'Shortlisted' : 'Researching' };
+const STATUS_ORDER = { Researching: 0, Shortlisted: 1, 'On registry': 2, Decided: 3, Gifted: 4, Bought: 5 };
+const isDone = st => st === 'Bought' || st === 'Gifted';
+const slug = st => st.toLowerCase().replace(/\s+/g, '-');
+const pill = st => '<span class="pill ' + slug(st) + '">' + st + '</span>';
 const stockTag = d => d.stock === 'in' ? '<span class="stock in">In stock</span>' : d.stock === 'out' ? '<span class="stock out">Out of stock</span>' : d.stock === 'unknown' ? '<span class="stock">Stock unconfirmed</span>' : '';
 const specOrder = ['Shape', 'Supports', 'Space in bed', 'Doubles as', 'Cover', 'Style', 'Good for running', 'Fits airline cabin', 'Folded size', 'Fold', 'Weight', 'Heart rate', 'Oxygen level', 'Breathing movement', 'Sleep tracking', 'Camera', 'Worn on baby', 'Video', 'Parent screen', 'Works without Wi-Fi or app', 'Pan and tilt', 'Sensors', 'Subscription', 'Breathing or vitals', 'Medical status', 'What’s stored', 'Storage term', 'Price', 'Payment', 'Medical aid', 'Arrange by', 'Price per bottle', 'Anti-colic system', 'Teat shape', 'Parts to wash', 'Type', 'From', 'Up to', 'Grows into', 'Footprint', 'Fits', 'Folds', 'Tray', 'Fits a 70 × 50 cm mat (e.g. Mavis)', 'Size', 'Storage', 'Motion', 'Recline', 'Footrest', 'Availability', 'Pram weight', 'Folded size', 'Fold', 'Newborn walks', 'Suitable for', 'Includes', 'Type', 'Standard'];
 const rank = k => { const i = specOrder.indexOf(k); return i < 0 ? 99 : i };
@@ -145,6 +151,7 @@ function quickBar(p) {
     '<button class="qbtn" data-notes="' + id + '" aria-label="Notes on ' + esc(d.name) + '">💬' + (notes ? '<span>' + notes + '</span>' : '') + '</button>' +
     '<button class="qbtn cmp' + (cmp ? ' on' : '') + '" aria-pressed="' + cmp + '" data-compare="' + id + '" aria-label="Compare ' + esc(d.name) + '">' + ICON.cmp + '</button>' +
     (st === 'bought' ? '<button class="qbtn on wide" data-details="' + id + '">✓ Bought</button>'
+      : st === 'received' ? '<button class="qbtn on wide gift" data-details="' + id + '">🎁 Gift</button>'
       : '<button class="qbtn wide' + (st === 'chosen' ? ' on' : '') + '" aria-pressed="' + (st === 'chosen') + '" data-quickpick="' + id + '">★ ' + (st === 'chosen' ? 'Buying' : 'Buy') + '</button>') +
     (shopLink(p) ? '<a class="qbtn link" href="' + esc(shopLink(p).url) + '" target="_blank" rel="noopener noreferrer" aria-label="Open ' + esc(d.name) + ' at ' + esc(shopLink(p).label) + '" title="' + esc(shopLink(p).label) + '">' + ICON.ext + '</a>' : '') +
     '</div>';
@@ -153,8 +160,9 @@ function card(p, showCat) {
   const d = p.data, o = lowest(p), fav = !!d.fav, save = o && o.old > o.price;
   return '<article class="card' + (d.status ? ' picked' : '') + '"><div class="photo">' + imageTag(p) +
     (drop(o) ? '<span class="sale">↓ ' + money(drop(o)) + '</span>' : save ? '<span class="sale">Save ' + money(o.old - o.price) + '</span>' : '') +
-    (d.status ? '<span class="pick">' + (d.status === 'bought' ? '✓' : '★') + '</span>' : '') +
-    '<button class="fav ' + (fav ? 'on' : '') + '" aria-label="Shortlist ' + esc(d.name) + '" aria-pressed="' + fav + '" data-fav="' + esc(p.id) + '">' + (fav ? '♥' : '♡') + '</button></div>' +
+    (d.status ? '<span class="pick' + (d.status === 'received' ? ' gift' : '') + '">' + (d.status === 'bought' ? '✓' : d.status === 'received' ? '🎁' : '★') + '</span>' : '') +
+    '<button class="fav ' + (fav ? 'on' : '') + '" aria-label="Shortlist ' + esc(d.name) + '" aria-pressed="' + fav + '" data-fav="' + esc(p.id) + '">' + (fav ? '♥' : '♡') + '</button>' +
+    (d.status === 'received' ? '' : '<button class="reg' + (onRegistry(p) ? ' on' : '') + '" aria-label="' + (onRegistry(p) ? 'Remove ' + esc(d.name) + ' from the registry' : 'Add ' + esc(d.name) + ' to the registry') + '" aria-pressed="' + onRegistry(p) + '" data-registry="' + esc(p.id) + '">🎁</button>') + '</div>' +
     '<div class="cardBody"><button class="cardTap" data-details="' + esc(p.id) + '" aria-label="Details for ' + esc(title(p)) + '">' +
     (showCat ? '<span class="catTag">' + esc(d.category) + '</span>' : '') +
     '<span class="brandName">' + esc(d.brand) + '</span><h3>' + esc(d.name) + '</h3><p class="feature">' + esc(d.feature) + '</p>' +
@@ -167,12 +175,11 @@ function head(t, sub) { return '<div class="screenHead"><div><h1>' + t + '</h1>'
 
 function home() {
   const items = ofKind('item'), done = items.filter(x => x.data.done).length, cats = categories(), all = products();
-  const planned = all.filter(p => p.data.status).reduce((t, p) => t + priceOf(p), 0);
-  const order = { Researching: 0, Shortlisted: 1, Decided: 2, Bought: 3 };
-  const open = cats.map(c => [c, catStatus(c)]).sort((a, b) => order[a[1]] - order[b[1]]);
+  const planned = all.filter(counts).reduce((t, p) => t + priceOf(p), 0);
+  const open = cats.map(c => [c, catStatus(c)]).sort((a, b) => STATUS_ORDER[a[1]] - STATUS_ORDER[b[1]]);
   const deals = specials().sort((a, b) => (drop(b[1]) || b[1].old - b[1].price) - (drop(a[1]) || a[1].old - a[1].price)).slice(0, 3);
   const nextItems = items.filter(x => !x.data.done).sort((a, b) => a.data.group - b.data.group).slice(0, 3);
-  const decided = open.filter(([, s]) => s === 'Decided' || s === 'Bought').length;
+  const decided = open.filter(([, s]) => STATUS_ORDER[s] >= STATUS_ORDER['On registry']).length;
   const showInstall = !standalone() && store.get('ll-install-hidden') !== '1';
   return '<div class="home"><div class="hello"><div><h1>Getting ready for baby</h1><p>' + decided + ' of ' + cats.length + ' big decisions made · ' + done + ' of ' + items.length + ' things ready</p></div></div>' +
     '<div><div class="stats">' +
@@ -192,7 +199,9 @@ function home() {
 }
 
 function shopTabs(active) {
-  return '<div class="segment" role="tablist"><a href="#shop"' + (active === 'shop' ? ' aria-current="page"' : '') + '>Options</a><a href="#offers"' + (active === 'offers' ? ' aria-current="page"' : '') + '>Offers' + (specials().length ? ' · ' + specials().length + ' specials' : '') + '</a></div>';
+  const n = specials().length, wanted = products().filter(p => onRegistry(p) && !p.data.status).length;
+  return '<div class="segment" role="tablist"><a href="#shop"' + (active === 'shop' ? ' aria-current="page"' : '') + '>Options</a><a href="#offers"' + (active === 'offers' ? ' aria-current="page"' : '') + ' aria-label="Offers' + (n ? ', ' + n + ' specials' : '') + '">Offers' + (n ? ' <b class="segBadge">' + n + '</b>' : '') + '</a>' +
+    '<a href="#registry"' + (active === 'registry' ? ' aria-current="page"' : '') + '>🎁 Registry' + (wanted ? ' <b class="segBadge regCount">' + wanted + '</b>' : '') + '</a></div>';
 }
 const SECTIONS = [
   ['Getting around', ['Running prams', 'Compact travel strollers', 'Infant car seats', 'Baby carriers']],
@@ -211,10 +220,15 @@ function sections() {
 }
 const sortOptions = list => list.sort((a, b) => !!b.data.status - !!a.data.status || !!b.data.fav - !!a.data.fav || (b.data.specs?.Style === 'Jogging pram') - (a.data.specs?.Style === 'Jogging pram') || stockRank(a.data) - stockRank(b.data) || (lowest(a)?.price ?? 1e9) - (lowest(b)?.price ?? 1e9));
 function catTile(c) {
-  const ps = inCat(c), st = catStatus(c), lead = sortOptions([...ps]).find(photoOf), prices = ps.map(p => lowest(p)?.price).filter(Boolean);
+  const ps = inCat(c), st = catStatus(c), prices = ps.map(p => lowest(p)?.price).filter(Boolean);
+  const got = ps.find(p => p.data.status === 'bought') || ps.find(p => p.data.status === 'received');
+  const lead = got && photoOf(got) ? got : sortOptions([...ps]).find(photoOf);
+  if (got) return '<button class="catTile done" data-cat="' + esc(c) + '" aria-label="' + esc(c) + ', ' + st + ': ' + esc(title(got)) + '"><span class="catImg">' + (lead ? '<img src="' + esc(photoOf(lead)) + '" alt="" loading="lazy">' : '') + '<b class="doneMark" aria-hidden="true">' + (st === 'Bought' ? '✓' : '🎁') + '</b></span>' +
+    '<span class="catName">' + esc(c) + '</span><span class="catMeta">' + esc(title(got)) + (st === 'Bought' && priceOf(got) ? ' · ' + money(priceOf(got)) : '') + '</span>' +
+    '<span class="catStatus ' + slug(st) + '">' + (st === 'Bought' ? '✓ Bought' : '🎁 Gifted') + '</span></button>';
   return '<button class="catTile" data-cat="' + esc(c) + '"><span class="catImg">' + (lead ? '<img src="' + esc(photoOf(lead)) + '" alt="" loading="lazy">' : '') + '</span>' +
     '<span class="catName">' + esc(c) + '</span><span class="catMeta">' + ps.length + ' option' + (ps.length === 1 ? '' : 's') + (prices.length ? ' · from ' + money(Math.min(...prices)) : '') + '</span>' +
-    '<span class="catStatus ' + st.toLowerCase() + '"><i class="dot ' + st.toLowerCase() + '"></i>' + st + '</span></button>';
+    '<span class="catStatus ' + slug(st) + '"><i class="dot ' + slug(st) + '"></i>' + st + '</span></button>';
 }
 function searchHits() {
   const q = query.trim().toLowerCase(); if (!q) return [];
@@ -245,7 +259,7 @@ function shop() {
 }
 function catPicker() {
   openDialog('Categories', '<button class="row" data-cat="all"><span class="rtitle">All categories<small>Browse by group or search</small></span>' + ICON.chev + '</button>' +
-    sections().map(([t, cs]) => '<h3 class="pickHead">' + esc(t) + '</h3><div class="group">' + cs.map(c => { const st = catStatus(c), n = inCat(c).length; return '<button class="row' + (c === category ? ' current' : '') + '" data-cat="' + esc(c) + '"><i class="dot ' + st.toLowerCase() + '"></i><span class="rtitle">' + esc(c) + '<small>' + n + ' option' + (n === 1 ? '' : 's') + ' · ' + st + '</small></span>' + (c === category ? '<b class="tick">✓</b>' : ICON.chev) + '</button>' }).join('') + '</div>').join(''));
+    sections().map(([t, cs]) => '<h3 class="pickHead">' + esc(t) + '</h3><div class="group">' + cs.map(c => { const st = catStatus(c), n = inCat(c).length; return '<button class="row' + (c === category ? ' current' : '') + '" data-cat="' + esc(c) + '"><i class="dot ' + slug(st) + '"></i><span class="rtitle">' + esc(c) + '<small>' + n + ' option' + (n === 1 ? '' : 's') + ' · ' + st + '</small></span>' + (c === category ? '<b class="tick">✓</b>' : ICON.chev) + '</button>' }).join('') + '</div>').join(''));
 }
 function compareBar() {
   for (const id of [...selected]) if (!byId(id)) selected.delete(id);
@@ -271,17 +285,26 @@ function detail(id) {
     link(d.source, 'Product page') + '<h3>Shop prices</h3>' +
     ((d.offers || []).length ? d.offers.map(o => offerRow(p, o, false)).join('') : '<p class="small">No shop prices saved yet.</p>') +
     '<p class="hint">' + (d.checked ? 'Prices checked ' + longDate(d.checked) + '. ' : '') + 'Confirm the local model and accessories with the shop.</p>' +
-    decisionBlock(p) + notesBlock(p) +
+    decisionBlock(p) + registryBlock(p) + notesBlock(p) +
     '<div class="formActions"><button class="ghost" data-edit="' + esc(p.id) + '">Edit</button><button class="ghost danger" data-remove="' + esc(p.id) + '">Remove</button></div>');
   dlg.dataset.sheet = 'detail:' + id;
 }
 function decisionBlock(p) {
   const d = p.data, id = esc(p.id);
+  if (d.status === 'received') return '';
   return '<div class="decide"><h3>Our decision</h3>' +
     (d.status === 'bought' ? '<p>✓ Bought' + (priceOf(p) ? ' for ' + money(priceOf(p)) : '') + '.</p><div class="formActions"><button class="ghost" data-status="" data-id="' + id + '">Undo</button></div>'
       : (d.status === 'chosen' ? '<p>★ This is the one we’re buying.</p>' : '<p class="small">Still deciding. Picking it adds it to the budget.</p>') +
         '<div class="formActions">' + (d.status === 'chosen' ? '' : '<button class="primary" data-status="chosen" data-id="' + id + '">We’re buying this</button>') + '<button class="ghost" data-showbuy>Mark as bought</button>' + (d.status === 'chosen' ? '<button class="ghost" data-status="" data-id="' + id + '">Undo</button>' : '') + '</div>' +
         '<form id="boughtForm" class="inlineForm hidden" data-id="' + id + '"><label class="field">What we paid (R)<input name="paid" type="number" inputmode="decimal" min="0" step="0.01" required value="' + esc(lowest(p)?.price ?? '') + '"></label><button class="primary">Save</button></form>') + '</div>';
+}
+function registryBlock(p) {
+  const d = p.data, id = esc(p.id), worth = lowest(p)?.price;
+  if (d.status === 'received') return '<div class="decide gift"><h3>🎁 Received as a gift</h3><p>' + (d.giftFrom ? 'From ' + esc(d.giftFrom) : 'From the registry') + (d.receivedAt ? ', ' + longDate(d.receivedAt) : '') + '.' + (worth ? ' Worth about ' + money(worth) + '.' : '') + '</p><p class="small">Gifts don’t count toward our budget.</p>' +
+    '<div class="formActions"><button class="ghost" data-status="" data-id="' + id + '">Undo</button></div></div>';
+  if (!onRegistry(p)) return '<div class="decide"><h3>Registry</h3><p class="small">Hoping someone gives us this? Add it to the registry list.</p><div class="formActions"><button class="ghost" data-registry="' + id + '">🎁 Add to registry</button></div></div>';
+  return '<div class="decide gift"><h3>🎁 On our registry</h3>' + (d.status === 'bought' ? '<p class="small">We bought it ourselves, so it counts toward the budget.</p>' : '<p class="small">If someone gives it to us, mark it received. It won’t count toward the budget.</p>') +
+    '<div class="formActions">' + (d.status === 'bought' ? '' : '<button class="primary" data-gift="' + id + '">🎁 Received as a gift</button>') + '<button class="ghost" data-registry="' + id + '">Remove from registry</button></div></div>';
 }
 function notesBlock(p, bare) {
   const d = p.data, id = esc(p.id), likes = d.likes || [], mine = likes.includes(deviceId);
@@ -305,12 +328,66 @@ function patch(id, change) {
   if (dlg.open) { stale = true; refreshSheet(id) } else rerenderKeep();
   return done;
 }
-function setStatus(id, status, paid) {
+function setStatus(id, status, paid, from) {
   const p = byId(id); if (!p) return;
   // Only one "the one we're buying" per category.
   if (status === 'chosen') for (const o of inCat(p.data.category)) if (o.id !== id && o.data.status === 'chosen') put({ ...o, data: { ...o.data, status: undefined } });
-  patch(id, { status: status || undefined, paid: status === 'bought' ? paid : undefined });
-  announce(status === 'bought' ? 'Marked as bought' : status === 'chosen' ? '★ Added to the budget' : 'Decision cleared');
+  const gift = status === 'received';
+  patch(id, { status: status || undefined, paid: status === 'bought' ? paid : undefined, registry: gift || p.data.registry || undefined, giftFrom: gift ? from || undefined : undefined, receivedAt: gift ? new Date().toISOString() : undefined });
+  announce(status === 'bought' ? 'Marked as bought' : gift ? '🎁 Received. It won’t count toward the budget' : status === 'chosen' ? '★ Added to the budget' : 'Decision cleared');
+}
+function toggleRegistry(id) {
+  const p = byId(id); if (!p || p.data.status === 'received') return;
+  const on = !p.data.registry;
+  patch(id, { registry: on || undefined });
+  announce(on ? '🎁 Added to the registry' : 'Removed from the registry');
+}
+function giftSheet(id) {
+  const p = byId(id); if (!p) return;
+  openDialog('Received as a gift', '<p><b>' + esc(title(p)) + '</b></p><p class="small">It stays on the registry list as received and won’t count toward our budget.</p>' +
+    '<form id="giftForm" class="inlineForm" data-id="' + esc(p.id) + '"><label class="field">Who gave it? (optional)<input name="from" maxlength="80" autocomplete="off" enterkeyhint="done"></label><button class="primary">Save</button></form>');
+  dlg.dataset.sheet = 'gift:' + id;
+  setTimeout(() => $('#giftForm input')?.focus(), 60);
+}
+function buySheet(id) {
+  const p = byId(id); if (!p) return;
+  openDialog('We bought it', '<p><b>' + esc(title(p)) + '</b></p><p class="small">This counts toward our budget.</p>' +
+    '<form id="boughtForm" class="inlineForm" data-id="' + esc(p.id) + '"><label class="field">What we paid (R)<input name="paid" type="number" inputmode="decimal" min="0" step="0.01" required value="' + esc(lowest(p)?.price ?? '') + '"></label><button class="primary">Save</button></form>');
+  dlg.dataset.sheet = 'buy:' + id;
+  setTimeout(() => $('#boughtForm input')?.focus(), 60);
+}
+
+/* ---------- Registry ---------- */
+let regFilter = 'all';
+const registryItems = () => products().filter(onRegistry).sort((a, b) => (a.data.category || '').localeCompare(b.data.category || '') || title(a).localeCompare(title(b)));
+const regState = p => p.data.status === 'received' ? 'received' : p.data.status === 'bought' ? 'bought' : 'wanted';
+function regRow(p) {
+  const d = p.data, id = esc(p.id), st = regState(p), o = lowest(p);
+  const sub = st === 'received' ? '🎁 Received' + (d.giftFrom ? ' from ' + esc(d.giftFrom) : '') : st === 'bought' ? '✓ We bought it' + (priceOf(p) ? ' · ' + money(priceOf(p)) : '') : esc(d.category) + (o ? ' · ' + esc(o.shop) : '');
+  return '<div class="regRow ' + st + '"><button class="regTap" data-details="' + id + '">' + imageTag(p, 'thumb') + '<span class="info"><strong>' + esc(title(p)) + '</strong><small>' + sub + '</small></span>' +
+    (o && st === 'wanted' ? '<span class="price">' + money(o.price) + '</span>' : '') + '</button>' +
+    (st === 'wanted' ? '<div class="regActions"><button class="primary" data-gift="' + id + '">🎁 Received</button><button class="ghost" data-buysheet="' + id + '">We bought it</button>' + link(shopLink(p)?.url, 'Shop') + '</div>'
+      : '<div class="regActions"><button class="ghost" data-status="" data-id="' + id + '">Undo</button></div>') + '</div>';
+}
+function registry() {
+  const all = registryItems(), wanted = all.filter(p => regState(p) === 'wanted'), got = all.filter(p => regState(p) === 'received'), bought = all.filter(p => regState(p) === 'bought');
+  const worth = list => list.reduce((t, p) => t + (lowest(p)?.price || 0), 0);
+  const list = { all, wanted, received: got, bought }[regFilter] || all;
+  const tile = (label, n, value, cls = '') => '<div class="tile ' + cls + '"><small>' + label + '</small><strong>' + n + '</strong><small>' + (n ? 'worth ' + money(value) : '&nbsp;') + '</small></div>';
+  const chip = (k, label, n) => '<button class="chip' + (regFilter === k ? ' active' : '') + '" data-regfilter="' + k + '">' + label + ' <span class="cnt">' + n + '</span></button>';
+  return head('Shop', 'Things we’d love as gifts. Gifts don’t count toward our budget.') + shopTabs('registry') +
+    (all.length ? '<div class="tiles regTiles">' + tile('Still wanted', wanted.length, worth(wanted)) + tile('🎁 Received', got.length, worth(got), 'gift') + '</div>' +
+      '<div class="chips" style="margin-top:14px">' + chip('all', 'All', all.length) + chip('wanted', 'Still wanted', wanted.length) + chip('received', 'Received', got.length) + chip('bought', 'We bought', bought.length) + '</div>' +
+      (list.length ? list.map(regRow).join('') : '<p class="empty">Nothing here.</p>') +
+      (wanted.length ? '<div class="formActions"><button class="ghost" id="shareRegistry">Share the list</button></div>' : '')
+      : '<p class="empty">Nothing on the registry yet. Tap 🎁 on any option to add it.</p>') +
+    '<p class="hint">Mark something received when it arrives as a gift. If we end up buying it ourselves, use “We bought it” and it counts toward the budget as normal.</p>';
+}
+async function shareRegistry() {
+  const wanted = registryItems().filter(p => regState(p) === 'wanted');
+  const text = 'Our baby registry:\n' + wanted.map(p => { const o = lowest(p), l = shopLink(p); return '• ' + title(p) + (o ? ' (about ' + money(o.price) + ')' : '') + (l ? '\n  ' + l.url : '') }).join('\n');
+  try { if (navigator.share) { await navigator.share({ title: 'Our baby registry', text }); return } } catch (e) { if (e.name === 'AbortError') return }
+  try { await navigator.clipboard.writeText(text); announce('Registry list copied') } catch { announce('Could not copy the list') }
 }
 function comparison() {
   const ps = products().filter(p => selected.has(p.id)), keys = specKeys(ps);
@@ -425,20 +502,20 @@ async function saveIdea(form) {
 function budget() {
   const cats = categories(), all = products(), limit = Number(byId('settings')?.data.budget) || 0;
   const sum = st => all.filter(p => p.data.status === st).reduce((t, p) => t + priceOf(p), 0);
-  const spent = sum('bought'), toPay = sum('chosen'), planned = spent + toPay;
+  const spent = sum('bought'), toPay = sum('chosen'), planned = spent + toPay, gifts = sum('received');
   const tile = (label, value, cls = '') => '<div class="tile ' + cls + '"><small>' + label + '</small><strong>' + value + '</strong></div>';
   const med = medTotals();
   return head('Budget', 'What we’ve picked, what we’ve paid and what’s still open.') + budgetTabs('budget') +
-    '<div class="tiles">' + tile('Planned', money(planned)) + tile('Spent', money(spent)) + tile('Still to pay', money(toPay)) + (limit ? tile(limit - planned >= 0 ? 'Budget left' : 'Over budget', money(Math.abs(limit - planned)), limit - planned >= 0 ? '' : 'over') : '') + '</div>' +
+    '<div class="tiles">' + tile('Planned', money(planned)) + tile('Spent', money(spent)) + tile('Still to pay', money(toPay)) + (limit ? tile(limit - planned >= 0 ? 'Budget left' : 'Over budget', money(Math.abs(limit - planned)), limit - planned >= 0 ? '' : 'over') : '') + (gifts ? '<a class="tile gift" href="#registry"><small>🎁 Gifts received · not counted</small><strong>' + money(gifts) + '</strong></a>' : '') + '</div>' +
     (med.count ? '<a class="medLink" href="#medical"><span><b>Medical: ' + money(med.oop) + ' out of pocket</b><small>' + (med.waiting ? money(med.waiting) + ' waiting on medical aid' : 'No claims waiting') + '</small></span>' + ICON.chev + '</a>' : '') +
     '<div class="section"><h2>By category</h2><div class="group">' + cats.map(c => {
       const ps = inCat(c), picked = ps.filter(p => p.data.status), prices = ps.map(p => lowest(p)?.price).filter(Boolean);
       return '<div class="budgetRow"><div class="budgetHead"><button class="textbtn" data-gocat="' + esc(c) + '">' + esc(c) + '</button>' + pill(catStatus(c)) + '</div>' +
-        (picked.length ? picked.map(p => '<div class="budgetItem"><button class="textbtn" data-details="' + esc(p.id) + '">' + esc(title(p)) + '</button><span>' + (p.data.status === 'bought' ? 'Paid ' : '') + '<b>' + money(priceOf(p)) + '</b></span></div>').join('')
+        (picked.length ? picked.map(p => '<div class="budgetItem"><button class="textbtn" data-details="' + esc(p.id) + '">' + esc(title(p)) + '</button><span>' + (p.data.status === 'received' ? '<span class="giftNote">🎁 Gift · ' + money(priceOf(p)) + ', not counted</span>' : (p.data.status === 'bought' ? 'Paid ' : '') + '<b>' + money(priceOf(p)) + '</b>') + '</span></div>').join('')
           : '<small>' + ps.length + ' option' + (ps.length === 1 ? '' : 's') + (prices.length ? ', ' + money(Math.min(...prices)) + ' to ' + money(Math.max(...prices)) : '') + '</small>') + '</div>';
     }).join('') + '</div></div>' +
     '<form id="budgetForm" class="inlineForm" style="margin-top:20px"><label class="field">Our total budget (R)<input name="budget" type="number" inputmode="numeric" min="0" step="1" placeholder="Optional" value="' + esc(limit || '') + '"></label><button class="primary">Save</button></form>' +
-    '<p class="hint">Tap ★ Buy on an option to add it here. Planned uses the lowest saved shop price.</p>';
+    '<p class="hint">Tap ★ Buy on an option to add it here. Planned uses the lowest saved shop price. Gifts received from the registry are listed but never counted.</p>';
 }
 
 /* ---------- Medical expenses ---------- */
@@ -628,17 +705,17 @@ async function unlock(form) {
 /* ---------- Shell ---------- */
 const ALIASES = { compare: 'shop', checklist: 'list' };
 function hashParts() { const [b, ...rest] = location.hash.slice(1).split('/'); let c = ''; try { c = decodeURIComponent(rest.join('/')) } catch {} return [ALIASES[b] || b, c] }
-function route() { const r = hashParts()[0]; return ['home', 'shop', 'offers', 'list', 'ideas', 'budget', 'medical', 'docs'].includes(r) ? r : 'home' }
+function route() { const r = hashParts()[0]; return ['home', 'shop', 'offers', 'registry', 'list', 'ideas', 'budget', 'medical', 'docs'].includes(r) ? r : 'home' }
 function goCat(c) { favouritesOnly = false; if (dlg.open) dlg.close(); location.hash = c && c !== 'all' ? '#shop/' + encodeURIComponent(c) : '#shop' }
 function tabLinks() {
-  const r = route(), cur = r === 'offers' ? 'shop' : r === 'medical' || r === 'docs' ? 'budget' : r, n = ofKind('idea').filter(x => !x.data.filed).length;
+  const r = route(), cur = r === 'offers' || r === 'registry' ? 'shop' : r === 'medical' || r === 'docs' ? 'budget' : r, n = ofKind('idea').filter(x => !x.data.filed).length;
   return TABS.map(([k, label]) => '<a href="#' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '>' + ICON[k] + '<span>' + label + '</span>' + (k === 'ideas' && n ? '<b class="badge">' + n + '</b>' : '') + '</a>').join('');
 }
 function render() {
   stale = false; const key = route(); if (key === 'shop') category = hashParts()[1] || 'all';
   document.body.classList.toggle('locked', !token); status();
   if (!token) { view.innerHTML = gate(); $('#tabbar').innerHTML = ''; $('#toptabs').innerHTML = ''; $('#fab').classList.add('hidden'); return }
-  view.innerHTML = { home, shop, offers, list: checklist, ideas, budget, medical, docs: docsScreen }[key]();
+  view.innerHTML = { home, shop, offers, registry, list: checklist, ideas, budget, medical, docs: docsScreen }[key]();
   $('#tabbar').innerHTML = $('#toptabs').innerHTML = tabLinks();
   $('#fab').classList.toggle('hidden', !['shop', 'list', 'ideas', 'medical', 'docs'].includes(key));
   $('#fab').setAttribute('aria-label', key === 'shop' ? 'Add an option' : key === 'list' ? 'Add to the checklist' : key === 'medical' ? 'Add a medical expense' : key === 'docs' ? 'Add a document' : 'New idea');
@@ -646,6 +723,8 @@ function render() {
   document.querySelector('.chips .active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (key === 'ideas') drawPending();
 }
+// Small action sheets close after saving; returns a function that closes and refreshes the screen.
+function closeSheet(prefix) { const mine = (dlg.dataset.sheet || '').startsWith(prefix); return () => { if (mine && dlg.open) { stale = true; dlg.close() } } }
 function rerenderKeep() { const y = scrollY; render(); scrollTo(0, y) }
 function openDialog(label, body) { dlg.dataset.sheet = ''; $('#dialogLabel').textContent = label; $('#dialogBody').innerHTML = body; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0 }
 
@@ -667,6 +746,11 @@ document.addEventListener('click', e => {
   else if (d.tagtoggle) { const t = d.tagtoggle; docDraftTags = docDraftTags.includes(t) ? docDraftTags.filter(v => v !== t) : [...docDraftTags, t]; drawTagPick() }
   else if (b.id === 'addTag') addDraftTag();
   else if ('status' in d && d.id) setStatus(d.id, d.status);
+  else if (d.registry) toggleRegistry(d.registry);
+  else if (d.gift) giftSheet(d.gift);
+  else if (d.buysheet) buySheet(d.buysheet);
+  else if (d.regfilter) { regFilter = d.regfilter; rerenderKeep() }
+  else if (b.id === 'shareRegistry') shareRegistry();
   else if (d.notes) notesSheet(d.notes);
   else if (d.quickpick) { const p = byId(d.quickpick); setStatus(p.id, p.data.status === 'chosen' ? '' : 'chosen') }
   else if ('showbuy' in d) { $('#boughtForm').classList.remove('hidden'); $('#boughtForm input').focus() }
@@ -703,7 +787,8 @@ document.addEventListener('submit', e => {
   if (form.id === 'gateForm') unlock(form);
   else if (form.id === 'productForm') saveProduct(form);
   else if (form.id === 'composer') saveIdea(form);
-  else if (form.id === 'boughtForm') setStatus(form.dataset.id, 'bought', Number(form.paid.value) || undefined);
+  else if (form.id === 'boughtForm') { const back = closeSheet('buy:'); setStatus(form.dataset.id, 'bought', Number(form.paid.value) || undefined); back() }
+  else if (form.id === 'giftForm') { const id = form.dataset.id, from = form.from.value.trim(), back = closeSheet('gift:'); setStatus(id, 'received', undefined, from); back() }
   else if (form.id === 'noteForm') { const t = form.note.value.trim(), p = byId(form.dataset.id); if (t && p) patch(p.id, { notes: [...(p.data.notes || []), { text: t, at: new Date().toISOString() }] }) }
   else if (form.id === 'expenseForm') saveExpense(form);
   else if (form.id === 'docForm') saveDoc(form);

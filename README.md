@@ -13,8 +13,10 @@ Everything is an *entry* in `ll_entries`: `{ id, kind, data }`, where `data` is 
 | kind | what it is | main fields in `data` |
 | --- | --- | --- |
 | `item` | checklist row | `group`, `name`, `note`, `done` |
-| `product` | something to compare | `category`, `name`, `brand`, `feature`, `specs`, `offers[]`, `photo`/`image`, `fav` |
+| `product` | something to compare | `category`, `name`, `brand`, `feature`, `specs`, `offers[]`, `photo`/`image`, `fav`, `status` (`chosen`, `bought` or `received`), `paid`, `registry`, `giftFrom`, `receivedAt` |
 | `idea` | note, link or photos | `text`, `files[]` (`path`, `name`, `type`) |
+
+**Registry:** `registry: true` puts an option on the gift registry (Shop → Registry). Marking it `received` records a gift: it shows in the budget as a gift but never counts toward Planned, Spent or the budget limit. If we buy a registry item ourselves it becomes `bought` and counts as normal.
 
 New kinds of content only need a new `kind`; no schema change. Uploaded files live in the private `littleone` bucket and are served through short-lived signed links.
 
