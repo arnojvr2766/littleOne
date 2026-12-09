@@ -2,7 +2,7 @@
    Every release changes VERSION (scripts/release.mjs), which makes the browser
    install this worker again, re-download the app shell into a fresh cache and
    tell the open app that an update is ready. */
-const VERSION = '2.3.2+2026-11-18T11:14:05Z';
+const VERSION = '2.3.3+2026-12-09T15:38:32Z';
 const SHELL = 'shell-' + VERSION;
 const MEDIA = 'media-v1';
 const SHELL_FILES = [

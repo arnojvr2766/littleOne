@@ -358,11 +358,17 @@ async function saveProduct(form) {
 }
 
 /* ---------- Checklist ---------- */
+let listFilter = 'all';
+const guideNew = x => !!x.data.source, guideNote = x => !x.data.source && !!x.data.noteFrom;
+function guideTag(x) { return guideNew(x) ? ' <span class="srcTag" title="' + esc(x.data.source) + '">New · guide</span>' : guideNote(x) ? ' <span class="srcTag soft" title="Note updated from ' + esc(x.data.noteFrom) + '">Guide tip</span>' : '' }
 function checklist() {
-  const items = ofKind('item'), done = items.filter(x => x.data.done).length;
+  const all = ofKind('item'), nGuide = all.filter(x => guideNew(x) || guideNote(x)).length;
+  if (listFilter === 'guide' && !nGuide) listFilter = 'all';
+  const items = listFilter === 'guide' ? all.filter(x => guideNew(x) || guideNote(x)) : all, done = items.filter(x => x.data.done).length;
   return head('Checklist', 'Tick what you’ve bought, borrowed or been given.') +
+    (nGuide ? '<div class="chips"><button class="chip' + (listFilter === 'all' ? ' active' : '') + '" data-listfilter="all">All <span class="cnt">' + all.length + '</span></button><button class="chip' + (listFilter === 'guide' ? ' active' : '') + '" data-listfilter="guide">From the guides <span class="cnt">' + nGuide + '</span></button></div>' : '') +
     '<div class="progress"><strong>' + done + ' of ' + items.length + '</strong> <span class="small">ready</span><div class="bar"><i style="width:' + (items.length ? Math.round(done / items.length * 100) : 0) + '%"></i></div></div>' +
-    groupNames.map((g, i) => { const rows = items.filter(x => x.data.group === i).sort((a, b) => !!a.data.done - !!b.data.done); return rows.length ? '<div class="listgroup"><h3>' + g + '</h3><div class="group">' + rows.map(x => '<div class="listRow ' + (x.data.done ? 'done' : '') + '"><input type="checkbox" id="c-' + esc(x.id) + '" data-done="' + esc(x.id) + '" ' + (x.data.done ? 'checked' : '') + '><span><label for="c-' + esc(x.id) + '"><strong>' + esc(x.data.name) + '</strong></label>' + (x.data.note ? '<small>' + esc(x.data.note) + '</small>' : '') + '</span><button class="rowDel" data-remove="' + esc(x.id) + '" aria-label="Remove ' + esc(x.data.name) + '">×</button></div>').join('') + '</div></div>' : '' }).join('') +
+    groupNames.map((g, i) => { const rows = items.filter(x => x.data.group === i).sort((a, b) => !!a.data.done - !!b.data.done); return rows.length ? '<div class="listgroup"><h3>' + g + '</h3><div class="group">' + rows.map(x => '<div class="listRow ' + (x.data.done ? 'done' : '') + '"><input type="checkbox" id="c-' + esc(x.id) + '" data-done="' + esc(x.id) + '" ' + (x.data.done ? 'checked' : '') + '><span><label for="c-' + esc(x.id) + '"><strong>' + esc(x.data.name) + guideTag(x) + '</strong></label>' + (x.data.note ? '<small>' + esc(x.data.note) + '</small>' : '') + (x.data.qty || x.data.price ? '<small class="meta">' + esc([x.data.qty && 'Qty ' + x.data.qty, x.data.price].filter(Boolean).join(' · ')) + '</small>' : '') + '</span><button class="rowDel" data-remove="' + esc(x.id) + '" aria-label="Remove ' + esc(x.data.name) + '">×</button></div>').join('') + '</div></div>' : '' }).join('') +
     '<p class="hint">Tap + to add something. <a href="https://www.nhs.uk/best-start-in-life/pregnancy/preparing-for-labour-and-birth/what-to-buy-for-your-newborn-baby/" target="_blank" rel="noopener">Newborn essentials guide ↗</a></p>';
 }
 function itemForm() {
@@ -662,6 +668,7 @@ document.addEventListener('click', e => {
   else if (d.unattach) { exDraft.files.splice(Number(d.unattach), 1); drawExFiles() }
   else if (d.unpendex) { const [p] = exDraft.pending.splice(Number(d.unpendex), 1); p?.url && URL.revokeObjectURL(p.url); drawExFiles() }
   else if (d.medfilter) { medFilter = d.medfilter; rerenderKeep() }
+  else if (d.listfilter) { listFilter = d.listfilter; rerenderKeep() }
   else if (d.doc) docForm(d.doc);
   else if ('doctag' in d) { docTag = d.doctag === docTag && d.doctag ? '' : d.doctag; if (dlg.open) dlg.close(); rerenderKeep() }
   else if (d.tagtoggle) { const t = d.tagtoggle; docDraftTags = docDraftTags.includes(t) ? docDraftTags.filter(v => v !== t) : [...docDraftTags, t]; drawTagPick() }
